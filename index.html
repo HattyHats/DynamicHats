@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#09090b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dynamic Hats">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; font-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+  <title>Dynamic Hats — Deterministic Password Vault</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="splash-active">
+  <!-- 2.0-Second Cyberpunk Glitch & 3D Flying Words Splash Screen -->
+  <div id="splash-screen" class="splash-screen" role="dialog" aria-modal="true" aria-label="Dynamic Hats intro">
+    <canvas id="splash-canvas" class="splash-canvas" aria-hidden="true"></canvas>
+    <div class="splash-scanlines" aria-hidden="true"></div>
+    <div class="splash-vignette" aria-hidden="true"></div>
+
+    <button id="splash-skip-btn" class="splash-skip-btn" type="button" aria-label="Skip intro animation">
+      Skip
+    </button>
+
+    <div class="splash-center">
+      <div class="splash-logo-wrap" aria-hidden="true">
+        <img src="icons/icon-192.png" alt="" class="splash-logo-img" width="84" height="84">
+      </div>
+      <div class="splash-eyebrow">PBKDF2-SHA512 • HMAC-SHA256 • ZERO STORAGE</div>
+      <h1 class="glitch-title" data-text="DYNAMIC HATS">DYNAMIC HATS</h1>
+      <div class="splash-progress-track" aria-hidden="true">
+        <div class="splash-progress-bar is-running"></div>
+      </div>
+      <div class="splash-subtitle">DETERMINISTIC CRYPTOGRAPHIC VAULT</div>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <div class="brand-mark">
+            <img src="icons/icon-192.png" alt="Dynamic Hats logo" class="brand-logo-img" width="42" height="42">
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Dynamic Hats</span>
+            <span class="brand-tagline">Deterministic Password Vault</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="privacy-badge" title="Runs strictly in your browser's Web Crypto API with zero storage and zero network requests">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span>100% Client-Side • Zero Storage • Offline Ready</span>
+          </div>
+
+          <button id="install-app-btn" class="btn-install hidden" type="button" title="Install Dynamic Hats as a standalone Chrome or mobile app">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Install App</span>
+          </button>
+
+          <button id="wipe-memory-btn" class="btn-wipe" type="button" title="Immediately wipe all words, PIN, labels, and passwords from memory">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18"/>
+              <path d="M8 6V4h8v2"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6"/>
+              <path d="M14 11v6"/>
+            </svg>
+            <span>Clear &amp; Wipe Memory</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Section 1: 6-Word Seed Input -->
+      <section class="vault-card" aria-labelledby="seed-heading">
+        <div class="card-header">
+          <div class="card-heading-group">
+            <h2 id="seed-heading" class="card-title">
+              <span class="step-pill">01</span>
+              Master Seed Words
+            </h2>
+            <p class="card-subtitle">
+              Enter 6 memorable words in exact order. Same 6 words + same format always produce the exact same 10 passwords.
+            </p>
+          </div>
+
+          <div class="seed-progress-wrap" aria-live="polite">
+            <div class="seed-progress-meta">
+              <span id="word-progress-text" class="progress-label">0/6 words entered</span>
+              <span id="derivation-indicator" class="derivation-spinner hidden" aria-hidden="true"></span>
+            </div>
+            <div class="seed-progress-segments" id="word-progress-segments" aria-hidden="true">
+              <span class="segment"></span>
+              <span class="segment"></span>
+              <span class="segment"></span>
+              <span class="segment"></span>
+              <span class="segment"></span>
+              <span class="segment"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seed Controls Row -->
+        <div class="seed-toolbar">
+          <button id="toggle-all-words-btn" class="btn-subtle" type="button" aria-pressed="false">
+            <svg class="icon-sm eye-icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg class="icon-sm eye-icon-hide hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+              <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+              <line x1="2" y1="2" x2="22" y2="22"/>
+            </svg>
+            <span id="toggle-all-words-label">Show All Words</span>
+          </button>
+
+          <div class="case-toggle-wrap">
+            <label class="switch-label" for="case-sensitive-toggle">
+              <span class="switch-control">
+                <input id="case-sensitive-toggle" type="checkbox" role="switch">
+                <span class="switch-track" aria-hidden="true"></span>
+              </span>
+              <span class="switch-text">Case-Sensitive Words</span>
+            </label>
+            <span id="normalization-hint" class="normalization-hint">Trimmed &amp; lowercased automatically</span>
+          </div>
+        </div>
+
+        <!-- 6 Word Inputs Grid (3x2 desktop / 2x3 tablet / 1x6 mobile) -->
+        <div class="words-grid" id="words-grid">
+          <div class="word-field" data-word-index="0">
+            <div class="word-label-row">
+              <label for="word-1" class="word-label">
+                <span class="word-num">01</span>
+                Word 1
+              </label>
+              <span class="word-status-dot" aria-hidden="true"></span>
+            </div>
+            <div class="input-shell">
+              <input
+                id="word-1"
+                class="word-input"
+                type="password"
+                placeholder="First word…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                enterkeyhint="next"
+              >
+              <button class="eye-btn" type="button" data-target="word-1" aria-label="Show Word 1" aria-pressed="false" title="Show or hide Word 1"></button>
+            </div>
+          </div>
+
+          <div class="word-field" data-word-index="1">
+            <div class="word-label-row">
+              <label for="word-2" class="word-label">
+                <span class="word-num">02</span>
+                Word 2
+              </label>
+              <span class="word-status-dot" aria-hidden="true"></span>
+            </div>
+            <div class="input-shell">
+              <input
+                id="word-2"
+                class="word-input"
+                type="password"
+                placeholder="Second word…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                enterkeyhint="next"
+              >
+              <button class="eye-btn" type="button" data-target="word-2" aria-label="Show Word 2" aria-pressed="false" title="Show or hide Word 2"></button>
+            </div>
+          </div>
+
+          <div class="word-field" data-word-index="2">
+            <div class="word-label-row">
+              <label for="word-3" class="word-label">
+                <span class="word-num">03</span>
+                Word 3
+              </label>
+              <span class="word-status-dot" aria-hidden="true"></span>
+            </div>
+            <div class="input-shell">
+              <input
+                id="word-3"
+                class="word-input"
+                type="password"
+                placeholder="Third word…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                enterkeyhint="next"
+              >
+              <button class="eye-btn" type="button" data-target="word-3" aria-label="Show Word 3" aria-pressed="false" title="Show or hide Word 3"></button>
+            </div>
+          </div>
+
+          <div class="word-field" data-word-index="3">
+            <div class="word-label-row">
+              <label for="word-4" class="word-label">
+                <span class="word-num">04</span>
+                Word 4
+              </label>
+              <span class="word-status-dot" aria-hidden="true"></span>
+            </div>
+            <div class="input-shell">
+              <input
+                id="word-4"
+                class="word-input"
+                type="password"
+                placeholder="Fourth word…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                enterkeyhint="next"
+              >
+              <button class="eye-btn" type="button" data-target="word-4" aria-label="Show Word 4" aria-pressed="false" title="Show or hide Word 4"></button>
+            </div>
+          </div>
+
+          <div class="word-field" data-word-index="4">
+            <div class="word-label-row">
+              <label for="word-5" class="word-label">
+                <span class="word-num">05</span>
+                Word 5
+              </label>
+              <span class="word-status-dot" aria-hidden="true"></span>
+            </div>
+            <div class="input-shell">
+              <input
+                id="word-5"
+                class="word-input"
+                type="password"
+                placeholder="Fifth word…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                enterkeyhint="next"
+              >
+              <button class="eye-btn" type="button" data-target="word-5" aria-label="Show Word 5" aria-pressed="false" title="Show or hide Word 5"></button>
+            </div>
+          </div>
+
+          <div class="word-field" data-word-index="5">
+            <div class="word-label-row">
+              <label for="word-6" class="word-label">
+                <span class="word-num">06</span>
+                Word 6
+              </label>
+              <span class="word-status-dot" aria-hidden="true"></span>
+            </div>
+            <div class="input-shell">
+              <input
+                id="word-6"
+                class="word-input"
+                type="password"
+                placeholder="Sixth word…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                enterkeyhint="done"
+              >
+              <button class="eye-btn" type="button" data-target="word-6" aria-label="Show Word 6" aria-pressed="false" title="Show or hide Word 6"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Collapsible Secret PIN / Pepper -->
+        <div class="advanced-pin-block">
+          <button
+            id="pin-drawer-toggle"
+            class="pin-drawer-trigger"
+            type="button"
+            aria-expanded="false"
+            aria-controls="pin-drawer-panel"
+          >
+            <span class="pin-trigger-left">
+              <svg class="icon-xs chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+              <span>Advanced: Optional Secret PIN / Pepper</span>
+              <span id="pin-active-pill" class="pin-active-pill hidden">PIN Active</span>
+            </span>
+            <span class="pin-trigger-hint">Optional extra layer</span>
+          </button>
+
+          <div id="pin-drawer-panel" class="pin-drawer-panel hidden">
+            <div class="pin-drawer-inner">
+              <div class="pin-input-group">
+                <label for="secret-pin" class="sr-only">Optional Secret PIN or Pepper</label>
+                <div class="input-shell">
+                  <input
+                    id="secret-pin"
+                    class="word-input"
+                    type="password"
+                    placeholder="Optional PIN, year, or custom pepper (case-sensitive)…"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                  >
+                  <button class="eye-btn" type="button" data-target="secret-pin" aria-label="Show Secret PIN" aria-pressed="false" title="Show or hide Secret PIN"></button>
+                </div>
+              </div>
+              <p class="pin-help-text">
+                Mixed directly into the PBKDF2-SHA512 seed before deriving your 10 passwords. Leave blank unless you will remember it every time.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Global Format Controls & Entropy Meter -->
+      <section class="vault-card format-card" aria-labelledby="format-heading">
+        <div class="card-header compact-header">
+          <h2 id="format-heading" class="card-title">
+            <span class="step-pill">02</span>
+            Format &amp; Deterministic Modifiers
+          </h2>
+          <span id="preset-code-badge" class="preset-code-badge" title="Your current deterministic format preset">
+            16-char • A-Z a-z 0-9 !@#
+          </span>
+        </div>
+
+        <div class="format-grid">
+          <!-- Length Selector -->
+          <div class="format-group">
+            <div class="format-label-row">
+              <label for="length-slider" class="format-label">Password Length</label>
+              <span id="length-readout" class="length-readout">16 characters</span>
+            </div>
+            <div class="length-control-box">
+              <input
+                id="length-slider"
+                class="length-slider"
+                type="range"
+                min="0"
+                max="4"
+                step="1"
+                value="1"
+                aria-label="Password length selector"
+              >
+              <div class="length-pills" role="group" aria-label="Password length presets">
+                <button type="button" class="length-pill" data-length="12" aria-pressed="false">12</button>
+                <button type="button" class="length-pill active" data-length="16" aria-pressed="true">16</button>
+                <button type="button" class="length-pill" data-length="20" aria-pressed="false">20</button>
+                <button type="button" class="length-pill" data-length="24" aria-pressed="false">24</button>
+                <button type="button" class="length-pill" data-length="32" aria-pressed="false">32</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Character Set Toggles -->
+          <div class="format-group">
+            <div class="format-label-row">
+              <span class="format-label">Character Sets</span>
+              <span id="charset-guard-note" class="charset-note">Guarantees ≥1 from each enabled set</span>
+            </div>
+            <div class="charset-grid" role="group" aria-label="Character sets">
+              <button type="button" class="charset-chip active" data-charset="uppercase" aria-pressed="true">
+                <span class="chip-check" aria-hidden="true"></span>
+                <span class="chip-meta">
+                  <span class="chip-name">Uppercase</span>
+                  <span class="chip-sample">A-Z</span>
+                </span>
+              </button>
+
+              <button type="button" class="charset-chip active" data-charset="lowercase" aria-pressed="true">
+                <span class="chip-check" aria-hidden="true"></span>
+                <span class="chip-meta">
+                  <span class="chip-name">Lowercase</span>
+                  <span class="chip-sample">a-z</span>
+                </span>
+              </button>
+
+              <button type="button" class="charset-chip active" data-charset="numbers" aria-pressed="true">
+                <span class="chip-check" aria-hidden="true"></span>
+                <span class="chip-meta">
+                  <span class="chip-name">Numbers</span>
+                  <span class="chip-sample">0-9</span>
+                </span>
+              </button>
+
+              <button type="button" class="charset-chip active" data-charset="symbols" aria-pressed="true">
+                <span class="chip-check" aria-hidden="true"></span>
+                <span class="chip-meta">
+                  <span class="chip-name">Symbols</span>
+                  <span class="chip-sample">!@#$%^&amp;*_-+=</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Entropy Meter & Tip Strip -->
+        <div class="entropy-strip">
+          <div class="entropy-meter-col">
+            <div class="entropy-header">
+              <span class="entropy-title">Cryptographic Strength</span>
+              <span id="entropy-readout" class="entropy-readout tier-uncrackable">99 bits • Uncrackable</span>
+            </div>
+            <progress id="entropy-bar" class="entropy-progress tier-uncrackable" max="100" value="71" aria-label="Password strength meter"></progress>
+          </div>
+
+          <div class="preset-tip">
+            <svg class="icon-xs tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span><strong>Tip:</strong> Remember which length/symbol preset you use for your accounts.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: 10-Password Output Grid -->
+      <section class="vault-card output-card" aria-labelledby="output-heading">
+        <div class="output-header">
+          <div class="card-heading-group">
+            <h2 id="output-heading" class="card-title">
+              <span class="step-pill">03</span>
+              Derived Passwords
+              <span class="slot-count-badge">10 Slots</span>
+            </h2>
+            <p class="card-subtitle">
+              Click any password or Copy button to copy. Edit slot labels in-memory to organize your accounts.
+            </p>
+          </div>
+
+          <div class="output-controls">
+            <div class="clipboard-control">
+              <label class="checkbox-label" for="autoclear-clipboard-toggle">
+                <input id="autoclear-clipboard-toggle" type="checkbox" checked>
+                <span class="checkbox-box" aria-hidden="true"></span>
+                <span>Auto-clear clipboard (30s)</span>
+              </label>
+              <span id="clipboard-countdown" class="clipboard-countdown hidden" aria-live="polite"></span>
+            </div>
+
+            <button id="toggle-all-passwords-btn" class="btn-subtle" type="button" disabled aria-pressed="false">
+              <svg class="icon-sm pw-eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg class="icon-sm pw-eye-hide hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                <line x1="2" y1="2" x2="22" y2="22"/>
+              </svg>
+              <span id="toggle-all-passwords-label">Reveal All</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Locked Empty State (shown while < 6 words entered) -->
+        <div id="vault-locked-state" class="vault-locked-state">
+          <div class="locked-icon-ring" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              <circle cx="12" cy="16" r="1.2" fill="currentColor"/>
+            </svg>
+          </div>
+          <h3 class="locked-title">Vault Standby — Waiting for All 6 Words</h3>
+          <p id="locked-progress-copy" class="locked-copy">
+            Enter 6 more words above to derive your 10 unique deterministic passwords locally via Web Crypto.
+          </p>
+          <div class="locked-spec-pills">
+            <span>PBKDF2-SHA512 • 100,000 rounds</span>
+            <span>HMAC-SHA256 • Slots 1–10</span>
+            <span>Zero Cloud Sync</span>
+          </div>
+        </div>
+
+        <!-- 10 Password Cards Container (populated dynamically when all 6 words ready) -->
+        <div id="passwords-grid" class="passwords-grid hidden" aria-label="10 generated passwords"></div>
+      </section>
+
+      <!-- Section 4: Collapsible "How Deterministic Passwords Work" Accordion -->
+      <section class="vault-card accordion-card" aria-labelledby="how-it-works-btn">
+        <button
+          id="how-it-works-btn"
+          class="accordion-trigger"
+          type="button"
+          aria-expanded="false"
+          aria-controls="how-it-works-panel"
+        >
+          <span class="accordion-title-group">
+            <svg class="icon-sm accent-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span>How Deterministic Passwords Work</span>
+          </span>
+          <svg class="icon-sm accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+
+        <div id="how-it-works-panel" class="accordion-panel hidden">
+          <div class="accordion-body">
+            <div class="how-grid">
+              <div class="how-item">
+                <h3>1. Math Instead of Storage</h3>
+                <p>
+                  Dynamic Hats never saves your passwords anywhere. Instead, it feeds your 6 words through a one-way cryptographic formula (<strong>PBKDF2-SHA512</strong> with 100,000 iterations) to compute a master key, then runs <strong>HMAC-SHA256</strong> on <code>slot-1</code> through <code>slot-10</code>. The same 6 words and format preset will always recreate the exact same 10 passwords on any device, even completely offline.
+                </p>
+              </div>
+
+              <div class="how-item">
+                <h3>2. Independent, Unpredictable Slots</h3>
+                <p>
+                  Every slot is cryptographically isolated. Even if one website suffers a data breach and leaks your Slot 06 password, an attacker cannot reverse-engineer your 6 seed words or guess any of your other 9 passwords. Closing or refreshing the browser tab immediately wipes everything from RAM.
+                </p>
+              </div>
+
+              <div class="how-item">
+                <h3>3. Picking Great Seed Words</h3>
+                <ul>
+                  <li>Pick <strong>6 unrelated, vivid words</strong> (e.g., an absurd mental scene only you can picture) instead of song lyrics, quotes, or personal info—overall security is always bounded by how unpredictable your 6 seed words are.</li>
+                  <li>Avoid obvious keyboard patterns, dates, or names tied to your public profile.</li>
+                  <li>Assign each slot to a separate account (like Slot 01 for Banking, Slot 02 for Email) and stick to one default format preset (such as <code>16 chars • All sets</code>).</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="crypto-spec-bar">
+              <span class="spec-label">Cryptographic Spec:</span>
+              <code>UTF-8 NFC → PBKDF2-HMAC-SHA512 (100,000 iter, salt: "DynamicHats-Deterministic-v1") → HMAC-SHA256 ("slot-1"…"slot-10") → Unbiased Rejection Sampling + Fisher-Yates</code>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-left">
+          <span class="footer-badge">100% Client-Side • Zero Storage • Offline Ready</span>
+          <span class="footer-sep" aria-hidden="true">•</span>
+          <span id="crypto-engine-status" class="footer-meta">Native Web Crypto API</span>
+        </div>
+        <div class="footer-right">
+          <span class="footer-meta">Refresh or close tab to erase memory</span>
+          <span class="footer-sep" aria-hidden="true">•</span>
+          <button id="replay-splash-btn" class="link-btn" type="button">Replay Intro</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast & Screen Reader Announcements -->
+  <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+  <script defer src="crypto-engine.js"></script>
+  <script defer src="splash.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
